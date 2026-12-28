@@ -1,0 +1,58 @@
+// Copyright 2026 the rattlebell authors
+// SPDX-License-Identifier: Apache-2.0
+
+#![dialect(Rust)]
+
+//! Dice, cards and noise from `rattlebell__rand`. The seeds are fixed, so each run prints the same.
+
+use rattlebell__rand::{StateError, Xoshiro256StarStar};
+
+/// The number on a die, which the generator's own contract gives.
+#[total]
+fn roll(generator: &mut Xoshiro256StarStar) -> u64
+    ensures { 1 ≤ result × result ≤ 6 }
+{
+    match generator.in_range_inclusive(1, 6) {
+        Ok(number) => number,
+        Err(_) => 1,
+    }
+}
+
+#[unconfined]
+fn main() {
+    // The first words of the authors' own C code from this state.
+    let mut reference = Xoshiro256StarStar::from_state([1, 2, 3, 4]).unwrap();
+    for _ in 0..4 {
+        println!("word {}", reference.next_u64());
+    }
+    let mut generator = Xoshiro256StarStar::from_seed(42);
+    println!("{:?}", generator);
+    let mut counts = [0; 6];
+    for _ in 0..600 {
+        counts[roll(&mut generator) as usize - 1] += 1;
+    }
+    println!("rolls {:?}", counts);
+
+    let mut cards = ["ace", "king", "queen", "jack", "ten", "nine"];
+    generator.shuffle(&mut cards);
+    println!("cards {:?}", cards);
+
+    let mut noise = [0; 11];
+    generator.fill_bytes(&mut noise);
+    println!("noise {:?}", noise);
+    println!("float {}, half {}", generator.next_f64(), generator.next_u32());
+
+    // A state that was kept goes on with the same stream.
+    let mut resumed = Xoshiro256StarStar::from_state(generator.state()).unwrap();
+    println!("resumed {}", resumed.next_u64() == generator.next_u64());
+
+    println!("{}", generator.in_range(9, 3).unwrap_err());
+    println!("{}", generator.in_range_inclusive(4, 3).unwrap_err());
+    match Xoshiro256StarStar::from_state([0; 4]) {
+        Err(StateError::AllZero) => println!("{}", StateError::AllZero),
+        Ok(_) => println!("the all-zero state was taken"),
+    }
+}
+
+#[cfg(test)]
+mod tests;

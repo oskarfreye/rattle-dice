@@ -1,0 +1,9 @@
+{
+  "name": "dice",
+  "version": "0.1.0",
+  "license": "Apache-2.0",
+  "crates": {
+    "dice": {"path": "demo", "deps": ["std", "rattlebell__rand"]},
+    "rattlebell__rand": {"path": "rand", "deps": ["std"]}
+  }
+}
